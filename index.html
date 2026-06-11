@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل بيانات أعضاء هيئة التدريس</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha512-9usAa10IRO0HhonpyAIVpjrylPvoDwiPUiKdWk5t3PyolY1cOd4DSE0Ga+ri4AuTroPR5aQvXU9xC6qOPnzFeg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <!-- Firebase App (the core Firebase SDK) is always required and must be listed first -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <!-- Add Firebase products that you want to use -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+</head>
+<body data-theme="dark">
+
+    <!-- Logos Header (Visible in print or normally if set) -->
+    <header class="logos-header" id="print-header">
+        <div class="header-side text-right">
+            <img id="university-logo-display" src="" alt="لوجو الجامعة" class="hidden">
+            <h3>جامعة المنيا</h3>
+        </div>
+        <div class="header-title" id="print-title">
+            <h2>بيانات أعضاء هيئة التدريس</h2>
+        </div>
+        <div class="header-side text-left">
+            <img id="college-logo-display" src="" alt="لوجو الكلية" class="hidden">
+            <h3>كلية الطب البيطري</h3>
+        </div>
+    </header>
+
+    <!-- App Container -->
+    <div class="app-container">
+        
+        <!-- ================= FORM VIEW ================= -->
+        <main id="form-view" class="view active-view">
+            
+            <!-- Form Section -->
+            <div class="glass-card full-grid-wrapper">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-user-tie"></i> بوابة التسجيل لبيانات أعضاء هيئة التدريس</h2>
+                    <p>يرجى إدخال البيانات بدقة لضمان التواصل الفعال</p>
+                </div>
+                
+                <form id="faculty-form" class="grid-form">
+                    <div class="form-group">
+                        <label for="fullName">الاسم بالكامل <span class="required">*</span></label>
+                        <input type="text" id="fullName" name="fullName" required placeholder="أدخل الاسم رباعي">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="nationalId">الرقم القومي <span class="required">*</span></label>
+                        <input type="text" id="nationalId" name="nationalId" required pattern="\d{14}" title="الرقم القومي يجب أن يتكون من 14 رقم" placeholder="14 رقم">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="department">القسم <span class="required">*</span></label>
+                        <input type="text" id="department" name="department" required placeholder="مثال: قسم علوم الحاسب">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="mobile">رقم الموبايل <span class="required">*</span></label>
+                        <input type="tel" id="mobile" name="mobile" required placeholder="01xxxxxxxxx">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="uniEmail">الإيميل الجامعي <span class="required">*</span></label>
+                        <input type="email" id="uniEmail" name="uniEmail" required placeholder="example@uni.edu.eg">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="personalEmail">الإيميل الشخصي (إن وجد)</label>
+                        <input type="email" id="personalEmail" name="personalEmail" placeholder="example@gmail.com">
+                    </div>
+
+                    <button type="submit" class="submit-btn" id="submitBtn">
+                        <span>تسجيل البيانات</span>
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                    
+                    <div id="form-message" class="message hidden"></div>
+                </form>
+            </div>
+            
+            <!-- Hidden Admin Gear -->
+            <div class="admin-trigger" id="admin-trigger" title="لوحة التحكم">
+                <i class="fa-solid fa-gear"></i>
+            </div>
+        </main>
+
+        <!-- ================= ADMIN LOGIN MODAL ================= -->
+        <div id="admin-login-modal" class="modal hidden">
+            <div class="modal-content glass-card">
+                <span class="close-btn" id="close-modal">&times;</span>
+                <h2>تسجيل دخول الإدارة</h2>
+                <div class="form-group">
+                    <label for="admin-password">كلمة المرور</label>
+                    <input type="password" id="admin-password" placeholder="أدخل كلمة المرور">
+                </div>
+                <button id="login-btn" class="submit-btn">دخول</button>
+                <div id="login-error" class="error-text hidden">كلمة المرور غير صحيحة</div>
+            </div>
+        </div>
+
+        <!-- ================= ADMIN VIEW ================= -->
+        <main id="admin-view" class="view hidden">
+            <div class="glass-card admin-card">
+                <div class="admin-header">
+                    <button id="logout-btn" class="icon-btn" title="تسجيل الخروج"><i class="fa-solid fa-sign-out-alt"></i></button>
+                    <h1><i class="fa-solid fa-shield-halved"></i> لوحة تحكم الإدارة</h1>
+                </div>
+
+                <!-- Dashboard Stats -->
+                <div class="stats-container">
+                    <div class="stat-box">
+                        <i class="fa-solid fa-users"></i>
+                        <div class="stat-details">
+                            <h3>إجمالي المسجلين</h3>
+                            <p id="total-registered">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings -->
+                <div class="settings-section">
+                    <h3><i class="fa-solid fa-print"></i> إعدادات الطباعة</h3>
+                    
+                    <div class="print-options" style="margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 15px;">
+                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: bold;">
+                            <input type="checkbox" id="toggle-personal-email" checked>
+                            إظهار الإيميل الشخصي في الطباعة
+                        </label>
+                        
+                        <label style="display: flex; align-items: center; gap: 10px; font-weight: bold;">
+                            عدد الأسماء في الصفحة الواحدة للطباعة:
+                            <input type="number" id="rows-per-page" min="5" max="40" value="10" style="width: 80px; padding: 5px; border-radius: 5px; border: 1px solid #ccc;">
+                        </label>
+                    </div>
+
+                    <div class="logos-upload">
+                        <div class="upload-group">
+                            <label>لوجو الجامعة (يمين)</label>
+                            <input type="file" id="upload-university-logo" accept="image/*">
+                            <button id="clear-uni-logo" class="small-btn red-btn hidden">حذف</button>
+                        </div>
+                        <div class="upload-group">
+                            <label>لوجو الكلية (يسار)</label>
+                            <input type="file" id="upload-college-logo" accept="image/*">
+                            <button id="clear-col-logo" class="small-btn red-btn hidden">حذف</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="admin-actions">
+                    <button id="export-excel-btn" class="action-btn success-btn">
+                        <i class="fa-solid fa-file-excel"></i> تصدير Excel
+                    </button>
+                    <button id="print-btn" class="action-btn primary-btn">
+                        <i class="fa-solid fa-print"></i> طباعة البيانات
+                    </button>
+                </div>
+
+                <!-- Data Table -->
+                <div class="table-container">
+                    <table id="faculty-table">
+                        <thead>
+                            <tr>
+                                <th>م</th>
+                                <th>الاسم بالكامل</th>
+                                <th>الرقم القومي</th>
+                                <th>القسم</th>
+                                <th>رقم الموبايل</th>
+                                <th>الإيميل الجامعي</th>
+                                <th class="personal-email-col">الإيميل الشخصي</th>
+                                <th class="no-print">وقت التسجيل</th>
+                                <th class="no-print">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            <!-- Data injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <span class="footer-text">تصميم مهندس بولس سمير</span>
+    </footer>
+
+    <!-- Firebase Configuration & App Logic -->
+    <script src="firebase-config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
